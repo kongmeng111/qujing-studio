@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101319">
+  <title>取景室 · 图片视角编辑器</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" data-icon="focus"></span><div class="brand-text"><strong>取景室</strong><span class="app-name">图片视角编辑器</span></div></div>
+    <div class="top-actions">
+      <button id="api-settings" class="button quiet" disabled><span data-icon="plug"></span><span>API 设置</span></button>
+      <button id="export-json" class="button primary" disabled><span data-icon="download"></span><span>导出 JSON</span></button>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <aside class="sidebar" aria-label="素材和工作流程">
+      <div class="panel-heading"><span data-icon="layers"></span><h2>项目素材</h2></div>
+      <div class="source-card" id="drop-target">
+        <div class="source-thumbnail checker"><img id="thumbnail" alt="当前参考图" hidden></div>
+        <div class="source-meta"><span class="source-icon" data-icon="image"></span><div><div id="source-name">载入示例…</div><small id="source-size">—</small></div></div>
+      </div>
+      <button id="import" class="button outline import-button" disabled><span data-icon="upload"></span>导入图片</button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <p class="import-hint">也可拖入或粘贴图片</p>
+      <div class="section-divider"></div>
+      <div class="panel-heading workflow-title"><span data-icon="steps"></span><h2>工作流程</h2></div>
+      <nav class="steps" aria-label="编辑步骤">
+        <button class="step" data-mode="outline" disabled><span class="step-icon" data-icon="lasso"></span><span><strong>描边剪裁</strong><small>圈出要保留的主体</small></span><span class="step-arrow" data-icon="chevron"></span></button>
+        <button class="step" data-mode="refine" disabled><span class="step-icon" data-icon="brush"></span><span><strong>边缘微调</strong><small>恢复或擦除边缘</small></span><span class="step-arrow" data-icon="chevron"></span></button>
+        <button class="step active" data-mode="camera" aria-current="step" disabled><span class="step-icon" data-icon="orbit"></span><span><strong>视角调整</strong><small>设置目标相机机位</small></span><span class="step-arrow" data-icon="chevron"></span></button>
+      </nav>
+      <div class="sidebar-bottom"><span data-icon="shield"></span><span>图片在本地处理</span></div>
+    </aside>
+
+    <section class="center" aria-label="预览画布">
+      <div class="viewport-heading"><div class="panel-heading"><span data-icon="focus"></span><h1 id="viewport-title">相机机位</h1></div><span class="viewport-status" id="viewport-status"><i></i> 目标机位</span></div>
+      <div class="stage grid-on" id="stage">
+        <div class="canvas-tag" id="canvas-tag" hidden><span data-icon="cube"></span><span id="stage-caption" role="status">参考图</span></div>
+        <div class="camera-view" id="camera-view" aria-label="相机轨道" hidden>
+          <canvas id="rings-back" aria-hidden="true"></canvas>
+          <img id="orbit-image" alt="用于生成新视角的参考图" draggable="false" hidden>
+          <canvas id="rings-front" aria-hidden="true"></canvas>
+          <button class="handle" data-axis="yaw" type="button" aria-label="偏航角" title="拖动调整偏航角"></button>
+          <button class="handle" data-axis="pitch" type="button" aria-label="俯仰角" title="拖动调整俯仰角"></button>
+        </div>
+        <div class="editor-view" id="editor-view" hidden><canvas id="editor" aria-label="描边和微调画布"></canvas></div>
+        <div class="empty-state" id="startup">
+          <h2>正在载入工作台…</h2>
+          <p>直接打开 HTML 时，请改用项目目录里的 <code>启动取景室.cmd</code>。</p>
+        </div>
+        <div class="empty-state" id="empty-state" hidden><span data-icon="image"></span><h2>导入一张图片</h2><p>将图片拖到画布，或从设备中选择。</p><button id="empty-import" class="button primary">选择图片</button></div>
+      </div>
+      <div class="viewport-controls" id="viewport-controls" hidden>
+        <div class="canvas-legend" id="canvas-legend" aria-label="轨道图例" hidden><span data-axis="yaw"><i></i>偏航</span><span data-axis="pitch"><i></i>俯仰</span></div>
+        <div class="canvas-tools" id="canvas-tools" role="group" aria-label="画布工具">
+          <button class="tool" id="zoom-out" title="缩小" aria-label="缩小"><span data-icon="minus"></span></button>
+          <button id="zoom-reset" class="zoom-readout" title="重置缩放">100%</button>
+          <button class="tool" id="zoom-in" title="放大" aria-label="放大"><span data-icon="plus"></span></button>
+          <i></i><button class="tool" id="pan-tool" title="平移画布" aria-label="平移画布" aria-pressed="false" hidden><span data-icon="hand"></span></button><button class="tool toggle on" id="toggle-grid" title="切换网格" aria-label="切换网格" aria-pressed="true"><span data-icon="grid"></span></button>
+        </div>
+      </div>
+      <footer class="viewport-footer"><span><span data-icon="pointer"></span><span id="interaction-hint">拖动轨道上的机位标记，设置相机方位与高度</span></span><span id="footer-note">角度以参考图为零点</span></footer>
+    </section>
+
+    <aside class="inspector" aria-label="编辑参数">
+      <section id="camera-options" hidden>
+        <div class="panel-heading"><span data-icon="sliders"></span><h2>机位参数</h2><button class="icon-button" id="reset-angle" title="重置机位" aria-label="重置机位"><span data-icon="reset"></span></button></div>
+        <div id="axis-controls"></div>
+        <div class="presets area"><h3>快捷视角</h3><div id="presets" class="preset-grid"></div></div>
+        <div class="area composition"><h3>生成设置</h3><label class="setting-row" for="ratio"><span>画面比例</span><select id="ratio"><option value="1:1">1:1 方形</option><option value="4:3">4:3 横向</option><option value="3:4">3:4 竖向</option><option value="16:9">16:9 横向</option><option value="9:16">9:16 竖向</option></select></label><label class="setting-row notes" for="notes"><span>补充描述 <small>可选</small></span><textarea id="notes" rows="2" maxlength="2000" placeholder="例如：白色背景，柔和侧光"></textarea></label></div>
+      </section>
+      <section id="outline-options" hidden>
+        <div class="panel-heading"><span data-icon="lasso"></span><h2>描边剪裁</h2></div>
+        <p class="panel-description">大致圈住一个物品。松开后会根据圈选区域和图像内容找出主体边缘。首次使用可能需要下载识别模型。</p>
+        <button class="button primary full" id="cut" disabled><span data-icon="scissors"></span>重新识别主体</button>
+        <button class="button outline full" id="clear-outline" disabled><span data-icon="reset"></span>清除轮廓</button>
+        <button class="button outline full" id="use-as-is" disabled><span data-icon="image"></span>使用整张图片</button>
+      </section>
+      <section id="refine-options" hidden>
+        <div class="panel-heading"><span data-icon="brush"></span><h2>边缘微调</h2><button class="icon-button" id="undo" title="撤销笔刷" aria-label="撤销笔刷" disabled><span data-icon="undo"></span></button></div>
+        <p class="panel-description">棋盘格表示透明。使用恢复笔刷时会淡显原图，方便找回遗漏的部分。</p>
+        <div class="brush-buttons"><button class="button outline selected" id="erase" aria-pressed="true"><span data-icon="eraser"></span>擦除</button><button class="button outline" id="restore" aria-pressed="false"><span data-icon="brush"></span>恢复</button></div>
+        <label class="range-label" for="brush-size">笔刷直径 <output id="brush-readout">32 px</output></label><input type="range" id="brush-size" min="4" max="160" value="32">
+        <label class="range-label" for="feather">边缘羽化 <output id="feather-readout">0 px</output></label><input type="range" id="feather" min="0" max="16" value="0">
+        <button class="button primary full" id="finish-refine"><span data-icon="check"></span>完成微调</button>
+      </section>
+      <div class="inspector-bottom" id="output-actions"><button class="button outline full" id="export-png" disabled><span data-icon="image"></span>保存透明 PNG</button><button class="button primary full" id="generate" hidden><span data-icon="spark"></span>生成新视角照片</button><div class="output-note" id="output-note" hidden><span data-icon="info"></span><span id="output-hint">JSON 内含参考图与目标机位</span></div></div>
+    </aside>
+  </main>
+
+  <dialog id="api-dialog">
+    <form id="api-form">
+      <div class="dialog-title"><h2>生图接口设置</h2><button type="button" class="icon-button" data-close="api-dialog" aria-label="关闭"><span data-icon="close"></span></button></div>
+      <p id="service-intro">填写已部署的 HTTP POST 接口。点击「生成新视角照片」时，才会发送参考图和机位信息。</p>
+      <label>接口地址<input type="url" name="endpoint" placeholder="http://127.0.0.1:8000/generate"></label>
+      <label>访问密钥 <small id="service-key-note">可选，仅用于本次会话</small><input type="password" name="token" autocomplete="off"></label>
+      <label id="remove-token-row" class="check-row" hidden><input type="checkbox" id="remove-token">清除已保存的访问密钥</label>
+      <details><summary>自定义请求体</summary><p>留空发送完整导出 JSON。在 JSON 字符串值中填入 <code>$prompt</code>、<code>$negativePrompt</code>、<code>$image</code>、<code>$width</code>、<code>$height</code> 或 <code>$recipe</code>，提交时会替换为实际值。</p><label>JSON 模板<textarea name="template" rows="4" placeholder='{"prompt":"$prompt","image":"$image"}'></textarea></label></details>
+      <div class="form-message" id="api-message" role="alert"></div>
+      <div class="dialog-actions"><button type="button" class="button outline" id="test-connection" hidden>测试服务连接</button><button type="button" class="button quiet" data-close="api-dialog">取消</button><button type="submit" class="button primary">保存设置</button></div>
+    </form>
+  </dialog>
+  <dialog id="result-dialog">
+    <div class="dialog-title"><h2>生成结果</h2><button class="icon-button" data-close="result-dialog" aria-label="关闭"><span data-icon="close"></span></button></div>
+    <div id="result" aria-live="polite"></div>
+    <p id="result-message" role="status"></p>
+    <div class="dialog-actions">
+      <button type="button" class="button outline" id="cancel-generation" hidden>停止等待</button>
+      <button type="button" class="button outline" id="retry-generation" hidden>重新提交生成</button>
+      <button type="button" class="button outline" id="copy-result" hidden>复制图片</button>
+      <button type="button" class="button primary" id="save-result" hidden>保存图片</button>
+    </div>
+  </dialog>
+  <dialog id="welcome-dialog">
+    <div class="dialog-title"><h2>欢迎使用取景室</h2></div>
+    <p>导入一张图片，在画布上圈出主体，即可抠图、调整目标机位或保存透明 PNG。你也可以用工作台里的示例图开始。</p>
+    <p>想生成新视角照片时，可连接支持参考图的生图服务。服务地址和访问密钥由服务提供方给出。</p>
+    <p id="welcome-message" role="status"></p>
+    <div class="dialog-actions">
+      <button type="button" class="button quiet" id="welcome-skip">先开始编辑</button>
+      <button type="button" class="button primary" id="welcome-configure">设置生图服务</button>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

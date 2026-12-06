@@ -1,0 +1,29 @@
+{
+  "name": "qujing-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "本地图片抠图和相机机位编辑器",
+  "author": "取景室",
+  "main": "desktop/main.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "desktop": "npm run prepare:desktop && electron .",
+    "prepare:desktop": "node scripts/prepare-desktop.mjs",
+    "build:win": "npm run prepare:desktop && electron-builder --config electron-builder.config.mjs --win nsis --x64 --publish never",
+    "build:mac": "npm run prepare:desktop && electron-builder --config electron-builder.config.mjs --mac dmg zip --universal --publish never",
+    "test": "node --test tests/core.test.mjs",
+    "test:desktop": "node tests/installed.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "@electron/fuses": "1.8.0",
+    "@huggingface/transformers": "3.8.1",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "playwright": "1.65.2"
+  }
+}
